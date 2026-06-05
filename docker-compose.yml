@@ -8,7 +8,9 @@ services:
       POSTGRES_PASSWORD: printexchange
       POSTGRES_DB: printexchange
     ports:
-      - "5432:5432"
+      # Host port is configurable to avoid clashing with a native Postgres
+      # already on 5432. Set DB_PORT in your .env (e.g. DB_PORT=5433).
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - printexchange-pgdata:/var/lib/postgresql/data
 
