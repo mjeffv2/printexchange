@@ -1,0 +1,36 @@
+// Prisma schema for PrintExchange.
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// The geographic scope a member is willing to exchange prints within.
+enum ExchangeScope {
+  LOCAL // same city / area
+  REGIONAL // a wider region, e.g. the EU
+  INTERNATIONAL // anywhere in the world
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+
+  // Profile / exchange preferences
+  bio         String?
+  city        String?
+  country     String?
+  /// Free-text region label used when REGIONAL is selected, e.g. "EU".
+  region      String?
+  preferences ExchangeScope[] @default([])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

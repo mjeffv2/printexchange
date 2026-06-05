@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: printexchange-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: printexchange
+      POSTGRES_PASSWORD: printexchange
+      POSTGRES_DB: printexchange
+    ports:
+      - "5432:5432"
+    volumes:
+      - printexchange-pgdata:/var/lib/postgresql/data
+
+volumes:
+  printexchange-pgdata:
