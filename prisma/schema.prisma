@@ -17,6 +17,20 @@ enum ExchangeScope {
   INTERNATIONAL // anywhere in the world
 }
 
+/// Lifecycle of an exchange round.
+enum ExchangeStatus {
+  OPEN // accepting participants
+  MATCHED // participants have been paired, prints in transit
+  CLOSED // round finished
+}
+
+/// Status of a single print shipment from one member to another.
+enum ShipmentStatus {
+  PENDING // matched but not yet sent
+  SHIPPED // sender has posted the print
+  RECEIVED // recipient confirmed delivery
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -31,6 +45,75 @@ model User {
   region      String?
   preferences ExchangeScope[] @default([])
 
+  // Exchange relations
+  organizedExchanges  Exchange[]            @relation("ExchangeOrganizer")
+  participations      ExchangeParticipant[]
+  sentAssignments     Assignment[]          @relation("AssignmentSender")
+  receivedAssignments Assignment[]          @relation("AssignmentRecipient")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+/// A print-exchange round that members join and get matched within.
+model Exchange {
+  id          String         @id @default(cuid())
+  name        String
+  description String?
+  scope       ExchangeScope  @default(INTERNATIONAL)
+  /// Free-text region label shown when scope is REGIONAL, e.g. "EU".
+  region      String?
+  status      ExchangeStatus @default(OPEN)
+  /// Optional date after which sign-ups close.
+  signupDeadline DateTime?
+
+  organizerId String
+  organizer   User   @relation("ExchangeOrganizer", fields: [organizerId], references: [id], onDelete: Cascade)
+
+  participants ExchangeParticipant[]
+  assignments  Assignment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizerId])
+}
+
+/// Membership of a user in an exchange round.
+model ExchangeParticipant {
+  id         String   @id @default(cuid())
+  exchangeId String
+  userId     String
+  exchange   Exchange @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([exchangeId, userId])
+  @@index([userId])
+}
+
+/// A directed "sends a print to" pairing produced by matching.
+model Assignment {
+  id          String         @id @default(cuid())
+  exchangeId  String
+  senderId    String
+  recipientId String
+  status      ShipmentStatus @default(PENDING)
+  /// Optional note from the sender, e.g. a tracking number.
+  trackingNote String?
+  shippedAt   DateTime?
+  receivedAt  DateTime?
+
+  exchange  Exchange @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  sender    User     @relation("AssignmentSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User     @relation("AssignmentRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Each member sends exactly one print per exchange (and receives one).
+  @@unique([exchangeId, senderId])
+  @@unique([exchangeId, recipientId])
+  @@index([senderId])
+  @@index([recipientId])
 }

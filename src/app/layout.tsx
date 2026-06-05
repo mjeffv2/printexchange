@@ -27,6 +27,8 @@ export default async function RootLayout({
             <nav className="nav-links">
               {session?.user ? (
                 <>
+                  <Link href="/exchanges">Exchanges</Link>
+                  <Link href="/dashboard">Dashboard</Link>
                   <Link href="/profile">Profile</Link>
                   <form
                     action={async () => {

@@ -1,11 +1,25 @@
 # PrintExchange
 
-A website that helps photographers exchange physical prints. Members sign up,
-build a profile, and set how far they're willing to trade — **local**,
-**regional** (e.g. the EU), or **international**.
+A website that helps photographers **organise print exchanges and track who is
+sending prints to whom**. Members sign up, build a profile, join (or organise) an
+exchange round, get automatically matched, and then mark prints as shipped and
+received.
 
-This is the first milestone: **authentication + profiles**. Listings, matching,
-and discovery are planned for later iterations.
+### What it does
+
+- **Profiles** — name, bio, location, and how far you'll trade: **local**,
+  **regional** (e.g. the EU), or **international**.
+- **Exchanges** — any member can start an exchange round (becoming its
+  organiser), set its scope and an optional sign-up deadline, and others join.
+- **Matching** — the organiser runs the match with one click. Everyone is paired
+  in a single randomised cycle (a derangement): each member sends one print and
+  receives one, and nobody is matched to themselves. Works for any group of two
+  or more, odd or even.
+- **Shipment tracking** — each member sees who they send to (with a contact email
+  to arrange a postal address) and who they receive from. Senders mark prints
+  **shipped** (with an optional tracking note); recipients confirm **received**.
+- **Dashboard** — a single view of everything you're sending and receiving across
+  all your exchanges.
 
 ## Tech stack
 
@@ -58,17 +72,36 @@ Open http://localhost:3000.
 ## Project structure
 
 ```
-prisma/schema.prisma          Database schema (User + ExchangeScope enum)
+prisma/schema.prisma          Database schema (User, Exchange, ExchangeParticipant,
+                              Assignment + ExchangeScope/Status/Shipment enums)
 src/auth.ts                    Auth.js configuration (credentials provider)
 src/lib/prisma.ts              PrismaClient singleton
-src/lib/validation.ts         Zod schemas + exchange-scope metadata
+src/lib/matching.ts            Derangement-based matching algorithm
+src/lib/validation.ts          Zod schemas + exchange-scope metadata
+src/lib/display.ts             Shared label/date formatting helpers
 src/app/                       App Router pages
   page.tsx                     Landing page
-  signup/                      Sign-up form + server action
-  login/                       Log-in form + server action
-  profile/                     Protected profile editor + server action
+  signup/ login/ profile/      Auth + profile (forms + server actions)
+  exchanges/                   List, create, and exchange detail pages
+    actions.ts                 Join, leave, match, close, ship, receive actions
+    [id]/                      Exchange detail (join / match / track shipments)
+    new/                       Create-exchange form
+  dashboard/                   Aggregated sending/receiving view
   api/auth/[...nextauth]/      Auth.js route handler
 ```
+
+## How an exchange works
+
+1. A member opens **Start an exchange**, names it, picks a scope, and (optionally)
+   a sign-up deadline. They become the organiser and are added as a participant.
+2. Other members browse **Exchanges** and join the open ones.
+3. When sign-ups close, the organiser clicks **Match participants**. Everyone is
+   paired in a randomised cycle so each person sends to one member and receives
+   from another, never themselves.
+4. Each member opens the exchange (or their **Dashboard**) to see who they send
+   to, contacts them for a postal address, and marks the print **shipped**.
+5. Recipients confirm **received**. Once all prints arrive, the organiser closes
+   the round.
 
 ## Available scripts
 
@@ -83,6 +116,7 @@ src/app/                       App Router pages
 
 ## Roadmap
 
-- Print listings (upload photos, descriptions)
-- Browse & discovery filtered by region preference
-- Exchange proposals and tracking
+- Email notifications when matched / when a print is marked shipped
+- Matching that respects members' scope preferences and locations
+- Postal addresses stored (and shared only with your matched sender)
+- Organiser tools: remind members, re-roll a match, handle drop-outs

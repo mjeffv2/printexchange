@@ -38,6 +38,22 @@ export const profileSchema = z.object({
   preferences: z.array(z.enum(EXCHANGE_SCOPES)).default([]),
 });
 
+export const exchangeSchema = z.object({
+  name: z.string().trim().min(1, "Give the exchange a name.").max(120),
+  description: z.string().trim().max(2000).optional().or(z.literal("")),
+  scope: z.enum(EXCHANGE_SCOPES),
+  region: z.string().trim().max(80).optional().or(z.literal("")),
+  signupDeadline: z.string().trim().optional().or(z.literal("")),
+});
+
+export const trackingNoteSchema = z
+  .string()
+  .trim()
+  .max(200, "Keep the note under 200 characters.")
+  .optional()
+  .or(z.literal(""));
+
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ProfileInput = z.infer<typeof profileSchema>;
+export type ExchangeInput = z.infer<typeof exchangeSchema>;

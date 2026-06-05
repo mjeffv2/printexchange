@@ -15,9 +15,14 @@ export default async function HomePage() {
         </p>
         <div className="hero-actions">
           {session?.user ? (
-            <Link href="/profile" className="btn">
-              Go to your profile
-            </Link>
+            <>
+              <Link href="/exchanges" className="btn">
+                Browse exchanges
+              </Link>
+              <Link href="/dashboard" className="btn btn-ghost">
+                Your dashboard
+              </Link>
+            </>
           ) : (
             <>
               <Link href="/signup" className="btn">
