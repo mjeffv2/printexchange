@@ -68,12 +68,36 @@ If you ran the seed in step 5, log in with:
 - **Email:** `alice@example.com`
 - **Password:** `supersecret123`
 
-### Port 5432 already in use?
+### Port 5432 already in use? (`P1000: Authentication failed`)
 
-If you already have a PostgreSQL running locally, Docker can't share port 5432
-and you'll get `P1000: Authentication failed` (your app reaches the wrong
-server). Run the bundled container on another host port instead — set **both**
-of these in your `.env`:
+This is the most common setup snag. If you already have a PostgreSQL installed
+locally (very common on Windows/macOS), it occupies port 5432. The bundled
+Docker container can't use that port, so your app connects to the **native**
+Postgres instead — which has no `printexchange` user — and Prisma reports:
+
+```
+Error: P1000: Authentication failed against database server, the provided
+database credentials for `printexchange` are not valid.
+```
+
+**Diagnose — find out what's on 5432:**
+
+```bash
+docker compose ps                 # is the "db" service Up? what host port does it map?
+
+# Windows (PowerShell or Git Bash):
+netstat -ano | findstr :5432      # note the PID(s) in the last column
+tasklist | findstr <PID>          # postgres.exe = native install; com.docker* = Docker
+
+# macOS / Linux:
+lsof -i :5432
+```
+
+Seeing **two** listeners on 5432 (one `postgres.exe`, one Docker) confirms the
+clash. Pick one of the fixes below.
+
+**Fix A — run the bundled container on a different port (recommended; leaves
+your existing Postgres untouched).** Set **both** of these in your `.env`:
 
 ```dotenv
 DB_PORT=5433
@@ -85,25 +109,64 @@ Then recreate the container and continue:
 ```bash
 docker compose down
 docker compose up -d
+docker compose ps                 # PORTS should now read 0.0.0.0:5433->5432/tcp
 npm run db:push
-npm run db:seed     # optional
+npm run db:seed                   # optional
 npm run dev
 ```
 
-Verify the container is healthy and its credentials work with:
+**Fix B — stop the native PostgreSQL so Docker can use 5432.**
+
+- **Windows:** open `services.msc`, find **postgresql-x64-16** (or similar),
+  **Stop** it (set Startup type to *Manual* to stop it auto-starting).
+- **macOS (Homebrew):** `brew services stop postgresql`
+- **Linux:** `sudo systemctl stop postgresql`
+
+Then, because the Docker volume may have been created while the native server
+was intercepting connections, recreate it cleanly:
 
 ```bash
-docker compose ps                                                   # PORTS shows your host port -> 5432
+docker compose down -v            # -v wipes the volume so credentials re-init
+docker compose up -d
+npm run db:push
+npm run db:seed                   # optional
+npm run dev
+```
+
+**Verify the container's credentials directly** (independent of which server the
+app reaches):
+
+```bash
 docker compose exec db psql -U printexchange -d printexchange -c "select 'ok';"
 ```
 
+> **Gotcha:** Prisma loads `.env`, but it will **not** override a `DATABASE_URL`
+> that's already set in your shell or system environment. If edits to `.env`
+> seem ignored, check `echo "$DATABASE_URL"` (or your OS environment variables)
+> and `unset DATABASE_URL`.
+
+### Other common issues
+
+- **`Please make sure your database server is running` / `ECONNREFUSED`** —
+  Postgres isn't up. Run `docker compose up -d` and check `docker compose ps`.
+- **`MissingSecret` / `AUTH_SECRET` errors from Auth.js** — you skipped step 2.
+  Run `npx auth secret` (it writes `AUTH_SECRET` into `.env`), or set any long
+  random string there.
+- **`@prisma/client did not initialize yet` / types missing** — run
+  `npx prisma generate` (also runs automatically on `npm install` and
+  `npm run build`).
+- **Port 3000 already in use** — start the dev server on another port:
+  `npm run dev -- -p 3001`.
+
 ### Resetting the database
 
+Wipe all data and start clean:
+
 ```bash
-docker compose down -v       # stops the container and deletes its data volume
+docker compose down -v            # stops the container and deletes its data volume
 docker compose up -d
 npm run db:push
-npm run db:seed              # optional
+npm run db:seed                   # optional demo data
 ```
 
 ## Project structure
