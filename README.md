@@ -30,44 +30,81 @@ received.
 
 ## Getting started
 
-### 1. Install dependencies
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) 18.18+ (Node 20+ recommended)
+- [Docker](https://www.docker.com/) (for the bundled PostgreSQL), **or** your own
+  PostgreSQL instance
+
+### Quick start (fresh dev server)
+
+Run these from the project root, top to bottom:
 
 ```bash
+# 1. Install dependencies
 npm install
-```
 
-### 2. Configure environment
-
-Copy the example env file and fill it in:
-
-```bash
+# 2. Create your local env file, then generate an auth secret into it
 cp .env.example .env
-npx auth secret   # writes/updates AUTH_SECRET in .env
-```
+npx auth secret              # writes AUTH_SECRET into .env
 
-`DATABASE_URL` already points at the bundled Docker Postgres (see below).
-
-### 3. Start PostgreSQL
-
-```bash
+# 3. Start PostgreSQL (bundled Docker container, user/pass/db = printexchange)
 docker compose up -d
-```
 
-(Or point `DATABASE_URL` at any PostgreSQL instance you prefer.)
+# 4. Create the database tables from the Prisma schema
+npm run db:push
 
-### 4. Create the database schema
+# 5. (Optional) Load demo photographers and exchanges
+npm run db:seed
 
-```bash
-npm run db:migrate    # creates tables from prisma/schema.prisma
-```
-
-### 5. Run the app
-
-```bash
+# 6. Start the dev server
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open **http://localhost:3000**.
+
+If you ran the seed in step 5, log in with:
+
+- **Email:** `alice@example.com`
+- **Password:** `supersecret123`
+
+### Port 5432 already in use?
+
+If you already have a PostgreSQL running locally, Docker can't share port 5432
+and you'll get `P1000: Authentication failed` (your app reaches the wrong
+server). Run the bundled container on another host port instead — set **both**
+of these in your `.env`:
+
+```dotenv
+DB_PORT=5433
+DATABASE_URL="postgresql://printexchange:printexchange@localhost:5433/printexchange?schema=public"
+```
+
+Then recreate the container and continue:
+
+```bash
+docker compose down
+docker compose up -d
+npm run db:push
+npm run db:seed     # optional
+npm run dev
+```
+
+Verify the container is healthy and its credentials work with:
+
+```bash
+docker compose ps                                                   # PORTS shows your host port -> 5432
+docker compose exec db psql -U printexchange -d printexchange -c "select 'ok';"
+```
+
+### Resetting the database
+
+```bash
+docker compose down -v       # stops the container and deletes its data volume
+docker compose up -d
+npm run db:push
+npm run db:seed              # optional
+```
 
 ## Project structure
 
